@@ -18,3 +18,7 @@ databaseChangeLog:
   - include:
       file: changeset/add-column-stock.yaml
       relativeToChangelogFile: true
+
+  - include:
+      file: changeset/alter-stock-type.yaml
+      relativeToChangelogFile: true

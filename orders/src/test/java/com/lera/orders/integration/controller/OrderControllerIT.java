@@ -54,19 +54,27 @@ public class OrderControllerIT extends BaseIntegrationTest {
                                                                             "name": "apple",
                                                                             "description": "green apple",
                                                                             "price": 15.00,
-                                                                            "externalId": "a33le"
+                                                                            "externalId": "a33le",
+                                                                            "stock": 10
                                                                           },
                                                                           {
                                                                           "id": 2,
                                                                             "name": "pizza",
                                                                             "description": "tasty pizza",
                                                                             "price": 150.00,
-                                                                            "externalId": "pi33a"
+                                                                            "externalId": "pi33a",
+                                                                            "stock": 10
                                                                           }
                                                                       ]
                                                                     }
                                         """
                         ))
+        );
+
+        wiremock.stubFor(
+                WireMock.post("/catalog/goods/reserve")
+                        .willReturn(WireMock.aResponse()
+                                .withStatus(200))
         );
         //when
         given()
@@ -119,14 +127,16 @@ public class OrderControllerIT extends BaseIntegrationTest {
                                                                             "name": "apple",
                                                                             "description": "green apple",
                                                                             "price": 15.00,
-                                                                            "externalId": "a33le"
+                                                                            "externalId": "a33le",
+                                                                            "stock": 10
                                                                           },
                                                                           {
                                                                           "id": 2,
                                                                             "name": "pizza",
                                                                             "description": "tasty pizza",
                                                                             "price": 150.00,
-                                                                            "externalId": "pi33a"
+                                                                            "externalId": "pi33a",
+                                                                            "stock": 10
                                                                           }
                                                                       ]
                                                                     }
@@ -180,19 +190,27 @@ public class OrderControllerIT extends BaseIntegrationTest {
                                                                             "name": "apple",
                                                                             "description": "green apple",
                                                                             "price": 15.00,
-                                                                            "externalId": "a33le"
+                                                                            "externalId": "a33le",
+                                                                            "stock": 10
                                                                           },
                                                                           {
                                                                           "id": 2,
                                                                             "name": "pizza",
                                                                             "description": "tasty pizza",
                                                                             "price": 150.00,
-                                                                            "externalId": "pi33a"
+                                                                            "externalId": "pi33a",
+                                                                            "stock": 10
                                                                           }
                                                                       ]
                                                                     }
                                         """
                         ))
+        );
+
+        wiremock.stubFor(
+                WireMock.post("/catalog/goods/reserve")
+                        .willReturn(WireMock.aResponse()
+                                .withStatus(200))
         );
         // when
         var request = new CreateOrderRequest(
@@ -239,7 +257,8 @@ public class OrderControllerIT extends BaseIntegrationTest {
                 "apple",
                 "green apple",
                 new BigDecimal("15.00"),
-                "a33le");
+                "a33le",
+                new BigDecimal("10"));
         redisTemplate.opsForValue().set("catalog:good:a33le", objectMapper.writeValueAsString(cachedGood));
 
         wiremock.stubFor(
@@ -253,13 +272,21 @@ public class OrderControllerIT extends BaseIntegrationTest {
                                                                             "name": "pizza",
                                                                             "description": "tasty pizza",
                                                                             "price": 150.00,
-                                                                            "externalId": "pi33a"
+                                                                            "externalId": "pi33a",
+                                                                            "stock": 10
                                                                           }
                                                                       ]
                                                                     }
                                         """
                         ))
         );
+
+        wiremock.stubFor(
+                WireMock.post("/catalog/goods/reserve")
+                        .willReturn(WireMock.aResponse()
+                                .withStatus(200))
+        );
+
         // when
         var request = new CreateOrderRequest(
                 "123",
@@ -287,7 +314,7 @@ public class OrderControllerIT extends BaseIntegrationTest {
                 .statusCode(200);
         // then
         wiremock.verify(1, WireMock.postRequestedFor(
-                WireMock.urlEqualTo("/catalog/goods/getGoodsList"))
+                        WireMock.urlEqualTo("/catalog/goods/getGoodsList"))
                 .withRequestBody(WireMock.containing("pi33a"))
                 .withRequestBody(WireMock.notContaining("a33le")));
     }
@@ -354,8 +381,8 @@ public class OrderControllerIT extends BaseIntegrationTest {
     @DisplayName("кафка должна инвалидировать кэш (удалять товар при его изменении в catalog)")
     public void kafkaMessageInvalidateCache() throws JsonProcessingException, ExecutionException, InterruptedException {
         //given
-        var apple = new GetGoodsListResponse.GoodDto(1L, "apple", "green apple", new BigDecimal("15.00"), "a33le");
-        var pizza = new GetGoodsListResponse.GoodDto(2L, "pizza", "tasty pizza", new BigDecimal("150.00"), "pi33a");
+        var apple = new GetGoodsListResponse.GoodDto(1L, "apple", "green apple", new BigDecimal("15.00"), "a33le", new BigDecimal("10"));
+        var pizza = new GetGoodsListResponse.GoodDto(2L, "pizza", "tasty pizza", new BigDecimal("150.00"), "pi33a", new BigDecimal("10"));
         redisTemplate.opsForValue().set("catalog:good:a33le", objectMapper.writeValueAsString(apple));
         redisTemplate.opsForValue().set("catalog:good:pi33a", objectMapper.writeValueAsString(pizza));
 

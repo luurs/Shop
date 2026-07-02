@@ -4,6 +4,7 @@ import com.lera.catalog.dto.goodController.CreateGoodRequest
 import com.lera.catalog.dto.goodController.GetGoodResponse
 import com.lera.catalog.dto.goodController.GetGoodsListRequest
 import com.lera.catalog.dto.goodController.GetGoodsListResponse
+import com.lera.catalog.dto.goodController.ReserveGoodRequest
 import com.lera.catalog.dto.goodController.UpdateGoodRequest
 import com.lera.catalog.integration.BaseIntegrationTest
 import com.lera.catalog.model.EventType
@@ -30,7 +31,7 @@ class GoodControllerIT : BaseIntegrationTest() {
     fun createGoodTest() {
         given()
             .contentType(ContentType.JSON)
-            .body(CreateGoodRequest("pizza", "tasty pizza", BigDecimal.valueOf(100), "P123ZA", 5))
+            .body(CreateGoodRequest("pizza", "tasty pizza", BigDecimal.valueOf(100), "P123ZA", BigDecimal.valueOf(5)))
             .`when`()
             .post("/goods/createGood")
             .then()
@@ -43,7 +44,7 @@ class GoodControllerIT : BaseIntegrationTest() {
         assertThat(good.name).isEqualTo("pizza")
         assertThat(good.description).isEqualTo("tasty pizza")
         assertThat(good.price).isEqualTo(BigDecimal("100.00"))
-        assertThat(good.stock).isEqualTo(5)
+        assertThat(good.stock).isEqualTo(BigDecimal("5.00"))
 
         val outbox = outboxMessageRepository.findAll().toList()
         assertThat(outbox).hasSize(1)
@@ -57,8 +58,8 @@ class GoodControllerIT : BaseIntegrationTest() {
     @Test
     @DisplayName("Проверка возврата списка товаров по списку externalIds")
     fun getGoodsListTest() {
-        insertGoodWithStock("pizza", "tasty pizza", 100, "P123ZA", 5)
-        insertGoodWithStock("apple", "green apple", 15, "A33LE", 10)
+        insertGoodWithStock("pizza", "tasty pizza", 100, "P123ZA", BigDecimal.valueOf(5))
+        insertGoodWithStock("apple", "green apple", 15, "A33LE", BigDecimal.valueOf(10))
 
 
         val response = given()
@@ -80,24 +81,24 @@ class GoodControllerIT : BaseIntegrationTest() {
         assertThat(good1.description).isEqualTo("tasty pizza")
         assertThat(good1.price).isEqualTo(BigDecimal("100.00"))
         assertThat(good1.externalId).isEqualTo("P123ZA")
-        assertThat(good1.stock).isEqualTo(5)
+        assertThat(good1.stock).isEqualTo(BigDecimal("5.00"))
 
         assertThat(good2.id).isEqualTo(2L)
         assertThat(good2.name).isEqualTo("apple")
         assertThat(good2.description).isEqualTo("green apple")
         assertThat(good2.price).isEqualTo(BigDecimal("15.00"))
         assertThat(good2.externalId).isEqualTo("A33LE")
-        assertThat(good2.stock).isEqualTo(10)
+        assertThat(good2.stock).isEqualTo(BigDecimal("10.00"))
     }
 
     @Test
     @DisplayName("Проверка если товар есть в БД, его данные обновляются, а не создается новый товар")
     fun createGoodWhenAlreadyExists() {
-        insertGoodWithStock("pizza", "tasty pizza", 100, "P123ZA", 5)
+        insertGoodWithStock("pizza", "tasty pizza", 100, "P123ZA", BigDecimal.valueOf(5))
 
         given()
             .contentType(ContentType.JSON)
-            .body(CreateGoodRequest("pizza2.0", "very tasty pizza", BigDecimal.valueOf(115), "P123ZA", 10))
+            .body(CreateGoodRequest("pizza2.0", "very tasty pizza", BigDecimal.valueOf(115), "P123ZA", BigDecimal.valueOf(10)))
             .post("/goods/createGood")
             .then()
             .statusCode(200)
@@ -110,7 +111,7 @@ class GoodControllerIT : BaseIntegrationTest() {
         assertThat(good.description).isEqualTo("very tasty pizza")
         assertThat(good.price).isEqualTo(BigDecimal("115.00"))
         assertThat(good.externalId).isEqualTo("P123ZA")
-        assertThat(good.stock).isEqualTo(10)
+        assertThat(good.stock).isEqualTo(BigDecimal("10.00"))
     }
 
     @Test
@@ -132,7 +133,7 @@ class GoodControllerIT : BaseIntegrationTest() {
         assertThat(response.description).isEqualTo("tasty pizza")
         assertThat(response.price).isEqualTo(BigDecimal("100.00"))
         assertThat(response.externalId).isEqualTo("P123ZA")
-        assertThat(response.stock).isEqualTo(0)
+        assertThat(response.stock).isEqualTo(BigDecimal("0.00"))
     }
 
     @Test
@@ -163,7 +164,7 @@ class GoodControllerIT : BaseIntegrationTest() {
                     "pizza2",
                     "very tasty pizza",
                     BigDecimal.valueOf(111),
-                    7
+                    BigDecimal.valueOf(7)
                 )
             )
             .`when`()
@@ -176,7 +177,7 @@ class GoodControllerIT : BaseIntegrationTest() {
         assertThat(result.description).isEqualTo("very tasty pizza")
         assertThat(result.price).isEqualTo(BigDecimal("111.00"))
         assertThat(result.externalId).isEqualTo("P123ZA")
-        assertThat(result.stock).isEqualTo(7)
+        assertThat(result.stock).isEqualTo(BigDecimal("7.00"))
 
         val outbox = outboxMessageRepository.findAll().toList()
         assertThat(outbox).hasSize(1)
@@ -261,6 +262,61 @@ class GoodControllerIT : BaseIntegrationTest() {
             .body("content[1].externalId", equalTo("test1"))
     }
 
+    @Test
+    @DisplayName("Успешное списание товаров со склада")
+    fun reserveGoodsSuccess() {
+        insertGoodWithStock("pizza", "tasty pizza", BigDecimal.valueOf(100), "P123ZA", BigDecimal.valueOf(10))
+        insertGoodWithStock("test1", "tasty test1", BigDecimal.valueOf(200), "TEST1", BigDecimal.valueOf(10))
+        insertGoodWithStock("test2", "tasty test2", BigDecimal.valueOf(30), "TEST2", BigDecimal.valueOf(10))
+
+        given()
+            .contentType(ContentType.JSON)
+            .body(
+                listOf(
+                    ReserveGoodRequest("P123ZA", BigDecimal.valueOf(5)),
+                    ReserveGoodRequest("TEST1", BigDecimal.valueOf(6)),
+                    ReserveGoodRequest("TEST2", BigDecimal.valueOf(7))
+                )
+            )
+            .post("/goods/reserve")
+            .then()
+            .statusCode(200)
+
+        val result = findAllGoods().associateBy { it.externalId }
+
+        assertThat(result["P123ZA"]?.stock).isEqualTo(BigDecimal("5.00"))
+        assertThat(result["TEST1"]?.stock).isEqualTo(BigDecimal("4.00"))
+        assertThat(result["TEST2"]?.stock).isEqualTo(BigDecimal("3.00"))
+    }
+
+    @Test
+    @DisplayName("Товаров на складе не хватает => ошибка")
+    fun reserveGoodsFailed() {
+        insertGoodWithStock("pizza", "tasty pizza", BigDecimal.valueOf(100), "P123ZA", BigDecimal.valueOf(10))
+        insertGoodWithStock("test1", "tasty test1", BigDecimal.valueOf(200), "TEST1", BigDecimal.valueOf(10))
+        insertGoodWithStock("test2", "tasty test2", BigDecimal.valueOf(30), "TEST2", BigDecimal.valueOf(10))
+
+        given()
+            .contentType(ContentType.JSON)
+            .body(
+                listOf(
+                    ReserveGoodRequest("P123ZA", BigDecimal.valueOf(5)),
+                    ReserveGoodRequest("TEST1", BigDecimal.valueOf(11)),
+                    ReserveGoodRequest("TEST2", BigDecimal.valueOf(7))
+                )
+            )
+            .post("/goods/reserve")
+            .then()
+            .statusCode(409)
+            .body("message", equalTo("There is not enough of this item in stock: externalId = TEST1"))
+
+        val result = findAllGoods().associateBy { it.externalId }
+
+        assertThat(result["P123ZA"]?.stock).isEqualTo(BigDecimal("10.00"))
+        assertThat(result["TEST1"]?.stock).isEqualTo(BigDecimal("10.00"))
+        assertThat(result["TEST2"]?.stock).isEqualTo(BigDecimal("10.00"))
+    }
+
     private fun insertGood(name: String, description: String, price: Number, externalId: String) {
         jdbcTemplate.update(
             "INSERT INTO good (name, description, price, external_id) VALUES (?, ?, ?, ?)",
@@ -268,7 +324,7 @@ class GoodControllerIT : BaseIntegrationTest() {
         )
     }
 
-    private fun insertGoodWithStock(name: String, description: String, price: Number, externalId: String, stock: Int) {
+    private fun insertGoodWithStock(name: String, description: String, price: Number, externalId: String, stock: BigDecimal) {
         jdbcTemplate.update(
             "INSERT INTO good (name, description, price, external_id, stock) VALUES (?, ?, ?, ?, ?)",
             name, description, price, externalId, stock

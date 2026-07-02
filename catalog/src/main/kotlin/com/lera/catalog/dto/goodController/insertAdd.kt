@@ -7,7 +7,7 @@ data class CreateGoodRequest(
     val description: String,
     val price: BigDecimal,
     val externalId: String,
-    val stock: Int
+    val stock: BigDecimal
 )
 
 data class CreateGoodResponse(val id: Long)

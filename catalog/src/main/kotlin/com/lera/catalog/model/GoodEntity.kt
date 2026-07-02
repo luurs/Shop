@@ -15,5 +15,5 @@ data class GoodEntity(
     @Id
     val id: Long? = null,
     val deleted: Boolean = false,
-    val stock: Int = 0
+    val stock: BigDecimal
 )

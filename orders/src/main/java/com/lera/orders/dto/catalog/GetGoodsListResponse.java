@@ -11,7 +11,8 @@ public record GetGoodsListResponse(
             String name,
             String description,
             BigDecimal price,
-            String externalId
+            String externalId,
+            BigDecimal stock
     ) {
     }
 }
