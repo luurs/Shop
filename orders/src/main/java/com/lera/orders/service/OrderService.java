@@ -1,13 +1,16 @@
 package com.lera.orders.service;
 
+import com.lera.orders.clients.CatalogClient;
 import com.lera.orders.dto.ConfirmPaymentRequest;
 import com.lera.orders.dto.CreateOrderRequest;
+import com.lera.orders.dto.catalog.ReserveGoodsRequest;
 import com.lera.orders.model.OrderStatus;
 import com.lera.orders.model.OrderEntity;
 import com.lera.orders.model.OrderGoodEntity;
 import com.lera.orders.model.OrderGoodId;
 import com.lera.orders.repository.OrderRepository;
 import com.lera.orders.util.ApiException;
+import com.lera.orders.util.InsufficientStockException;
 import com.lera.orders.validator.OrderValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,6 +27,7 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final CatalogCacheService catalogCacheService;
     private final OrderValidator orderValidator;
+    private final CatalogClient catalogClient;
 
     @Transactional
     public Long createOrder(String userId, BigDecimal sum, List<CreateOrderRequest.GoodDto> goods) {
@@ -34,6 +38,20 @@ public class OrderService {
         var goodsList = catalogCacheService.getGoods(externalIds);
 
         orderValidator.validateOrder(orderRequest, goodsList);  // валидация, возможны исключения
+
+        ReserveGoodsRequest reserveRequest = new ReserveGoodsRequest(
+                goods.stream()
+                        .map(good -> new ReserveGoodsRequest.ReserveGood(
+                                good.externalId(),
+                                good.count()
+                        ))
+                        .toList()
+        );
+        try {
+            catalogClient.reserve(reserveRequest);
+        } catch (Exception e) {
+            throw new InsufficientStockException("Некоторых товаров недостаточно на складе");
+        }
 
         OrderEntity order = new OrderEntity(userId, sum, null, OrderStatus.NEW);
 

@@ -7,5 +7,5 @@ data class GetGoodResponse(
     val description: String,
     val price: BigDecimal,
     val externalId: String,
-    val stock: Int
+    val stock: BigDecimal
 ) {}

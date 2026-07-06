@@ -1,0 +1,8 @@
+databaseChangeLog:
+  - changeSet:
+      author: lera
+      id: alter-stock-type
+      changes:
+        - sqlFile:
+            path: sql/alter-stock-type.sql
+            relativeToChangelogFile: true

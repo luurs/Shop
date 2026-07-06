@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import com.lera.catalog.dto.goodController.GetGoodResponse
 import com.lera.catalog.dto.goodController.GetGoodsListResponse
 import com.lera.catalog.dto.goodController.PageableGetGoodsListResponse
+import com.lera.catalog.dto.goodController.ReserveGood
 import com.lera.catalog.dto.orders.GoodsInvalidateMessage
 import com.lera.catalog.dto.orders.GoodsItem
 import com.lera.catalog.mapper.GoodMapper
@@ -13,7 +14,7 @@ import com.lera.catalog.model.OutboxMessageEntity
 import com.lera.catalog.repository.GoodRepository
 import com.lera.catalog.repository.OutboxMessageRepository
 import com.lera.catalog.util.GoodNotFoundException
-import com.lera.catalog.util.StockInvalidateException
+import com.lera.catalog.util.InsufficientStockException
 import com.lera.catalog.validator.CatalogValidator
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
@@ -31,7 +32,7 @@ class GoodService(
 ) {
 
     @Transactional
-    fun add(name: String, description: String, price: BigDecimal, externalId: String, stock: Int): GoodEntity {
+    fun add(name: String, description: String, price: BigDecimal, externalId: String, stock: BigDecimal): GoodEntity {
         catalogValidator.validateStock(stock)
 
         val result = goodRepository.findByExternalId(externalId)?.let { existing ->
@@ -53,7 +54,7 @@ class GoodService(
             )
         )
 
-        saveOutboxMessage(result)
+        saveOutboxMessage(listOf(result))
 
         return result
     }
@@ -70,7 +71,7 @@ class GoodService(
     }
 
     @Transactional
-    fun update(externalId: String, name: String, description: String, price: BigDecimal, stock: Int) {
+    fun update(externalId: String, name: String, description: String, price: BigDecimal, stock: BigDecimal) {
         catalogValidator.validateStock(stock)
 
         val updated = goodRepository.findByExternalId(externalId)?.let { existing ->
@@ -83,7 +84,7 @@ class GoodService(
             goodRepository.save(updated)
         } ?: throw GoodNotFoundException(externalId)
 
-        saveOutboxMessage(updated)
+        saveOutboxMessage(listOf(updated))
     }
 
     @Transactional
@@ -96,11 +97,13 @@ class GoodService(
             )
         } ?: throw GoodNotFoundException(externalId)
 
-        saveOutboxMessage(deletedGood)
+        saveOutboxMessage(listOf(deletedGood))
     }
 
-    private fun saveOutboxMessage(good: GoodEntity) {
-        val message = GoodsInvalidateMessage(listOf(GoodsItem(good.id!!, good.externalId)))
+    private fun saveOutboxMessage(goods: List<GoodEntity>) {
+        val message = GoodsInvalidateMessage(
+            goods.map { GoodsItem(it.id!!, it.externalId) }
+        )
         outboxMessageRepository.save(
             OutboxMessageEntity(
                 eventType = EventType.GOODS_INVALIDATE,
@@ -109,7 +112,7 @@ class GoodService(
         )
     }
 
-    fun getGoods(pageable : Pageable, deleted: Boolean): PageableGetGoodsListResponse {
+    fun getGoods(pageable: Pageable, deleted: Boolean): PageableGetGoodsListResponse {
         val page = goodRepository.findAllByDeleted(deleted, pageable)
         return PageableGetGoodsListResponse(
             content = page.content.map { goodMapper.fromEntityToGoodDto(it) },
@@ -117,5 +120,21 @@ class GoodService(
             totalPages = page.totalPages,
             currentPage = page.number
         )
+    }
+
+    @Transactional
+    fun reserveGoods(items: List<ReserveGood>) {
+        val reservedExternalIds = items
+            .sortedBy { it.externalId }
+            .map { item ->
+                val updated = goodRepository.reserveGood(item.externalId, item.stock)
+                if (updated == 0) {
+                    throw InsufficientStockException(item.externalId)
+                }
+                item.externalId
+            }
+
+        val goods = goodRepository.findByExternalIdIn(reservedExternalIds)
+        saveOutboxMessage(goods)
     }
 }

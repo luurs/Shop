@@ -3,9 +3,12 @@ package com.lera.orders.clients;
 import com.lera.orders.configuration.CatalogClientConfig;
 import com.lera.orders.dto.catalog.GetGoodsListRequest;
 import com.lera.orders.dto.catalog.GetGoodsListResponse;
+import com.lera.orders.dto.catalog.ReserveGoodsRequest;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+
+import java.util.List;
 
 @FeignClient(
         name = "catalog",
@@ -17,4 +20,7 @@ public interface CatalogClient {
 
     @PostMapping("/catalog/goods/getGoodsList")
     GetGoodsListResponse getGoodsList(@RequestBody GetGoodsListRequest request);
+
+    @PostMapping("/catalog/goods/reserve")
+    void reserve(@RequestBody ReserveGoodsRequest request);
 }
