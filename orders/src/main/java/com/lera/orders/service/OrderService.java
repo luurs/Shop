@@ -3,7 +3,7 @@ package com.lera.orders.service;
 import com.lera.orders.clients.CatalogClient;
 import com.lera.orders.dto.ConfirmPaymentRequest;
 import com.lera.orders.dto.CreateOrderRequest;
-import com.lera.orders.dto.catalog.ReserveGoodRequest;
+import com.lera.orders.dto.catalog.ReserveGoodsRequest;
 import com.lera.orders.model.OrderStatus;
 import com.lera.orders.model.OrderEntity;
 import com.lera.orders.model.OrderGoodEntity;
@@ -39,15 +39,17 @@ public class OrderService {
 
         orderValidator.validateOrder(orderRequest, goodsList);  // валидация, возможны исключения
 
-        List<ReserveGoodRequest> reserveRequest = goods.stream()
-                .map(good -> new ReserveGoodRequest(
-                        good.externalId(),
-                        good.count()
-                ))
-                .toList();
+        ReserveGoodsRequest reserveRequest = new ReserveGoodsRequest(
+                goods.stream()
+                        .map(good -> new ReserveGoodsRequest.ReserveGood(
+                                good.externalId(),
+                                good.count()
+                        ))
+                        .toList()
+        );
         try {
             catalogClient.reserve(reserveRequest);
-        } catch(Exception e) {
+        } catch (Exception e) {
             throw new InsufficientStockException("Некоторых товаров недостаточно на складе");
         }
 

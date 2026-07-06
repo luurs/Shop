@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import com.lera.catalog.dto.goodController.GetGoodResponse
 import com.lera.catalog.dto.goodController.GetGoodsListResponse
 import com.lera.catalog.dto.goodController.PageableGetGoodsListResponse
-import com.lera.catalog.dto.goodController.ReserveGoodRequest
+import com.lera.catalog.dto.goodController.ReserveGood
 import com.lera.catalog.dto.orders.GoodsInvalidateMessage
 import com.lera.catalog.dto.orders.GoodsItem
 import com.lera.catalog.mapper.GoodMapper
@@ -123,7 +123,7 @@ class GoodService(
     }
 
     @Transactional
-    fun reserveGoods(items: List<ReserveGoodRequest>) {
+    fun reserveGoods(items: List<ReserveGood>) {
         val reservedExternalIds = items
             .sortedBy { it.externalId }
             .map { item ->

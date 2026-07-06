@@ -390,7 +390,7 @@ public class OrderControllerIT extends BaseIntegrationTest {
         assertThat(redisTemplate.hasKey("catalog:good:pi33a")).isTrue();
 
         //when
-        try (var produser = createTestProducer()) {
+        try (var producer = createTestProducer()) {
             String message = """
                     {"goods": [
                             {
@@ -404,7 +404,7 @@ public class OrderControllerIT extends BaseIntegrationTest {
                         ]
                     }
                     """;
-            produser.send(new ProducerRecord<>("catalog.invalidate-goods-cache", message)).get();
+            producer.send(new ProducerRecord<>("catalog.invalidate-goods-cache", message)).get();
         }
         //then
         await().atMost(10, SECONDS).untilAsserted(() -> {

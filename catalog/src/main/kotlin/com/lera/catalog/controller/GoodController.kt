@@ -6,7 +6,7 @@ import com.lera.catalog.dto.goodController.GetGoodResponse
 import com.lera.catalog.dto.goodController.GetGoodsListRequest
 import com.lera.catalog.dto.goodController.GetGoodsListResponse
 import com.lera.catalog.dto.goodController.PageableGetGoodsListResponse
-import com.lera.catalog.dto.goodController.ReserveGoodRequest
+import com.lera.catalog.dto.goodController.ReserveGoodsRequest
 import com.lera.catalog.dto.goodController.UpdateGoodRequest
 import com.lera.catalog.service.GoodService
 import org.springframework.data.domain.Pageable
@@ -61,7 +61,7 @@ class GoodController(
     }
 
     @PostMapping("/reserve")
-    fun reserve(@RequestBody request: List<ReserveGoodRequest>) {
-        goodService.reserveGoods(request)
+    fun reserve(@RequestBody request: ReserveGoodsRequest) {
+        goodService.reserveGoods(request.goods)
     }
 }

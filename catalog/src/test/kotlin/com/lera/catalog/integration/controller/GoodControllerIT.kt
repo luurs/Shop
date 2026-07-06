@@ -4,7 +4,8 @@ import com.lera.catalog.dto.goodController.CreateGoodRequest
 import com.lera.catalog.dto.goodController.GetGoodResponse
 import com.lera.catalog.dto.goodController.GetGoodsListRequest
 import com.lera.catalog.dto.goodController.GetGoodsListResponse
-import com.lera.catalog.dto.goodController.ReserveGoodRequest
+import com.lera.catalog.dto.goodController.ReserveGood
+import com.lera.catalog.dto.goodController.ReserveGoodsRequest
 import com.lera.catalog.dto.goodController.UpdateGoodRequest
 import com.lera.catalog.integration.BaseIntegrationTest
 import com.lera.catalog.model.EventType
@@ -98,7 +99,15 @@ class GoodControllerIT : BaseIntegrationTest() {
 
         given()
             .contentType(ContentType.JSON)
-            .body(CreateGoodRequest("pizza2.0", "very tasty pizza", BigDecimal.valueOf(115), "P123ZA", BigDecimal.valueOf(10)))
+            .body(
+                CreateGoodRequest(
+                    "pizza2.0",
+                    "very tasty pizza",
+                    BigDecimal.valueOf(115),
+                    "P123ZA",
+                    BigDecimal.valueOf(10)
+                )
+            )
             .post("/goods/createGood")
             .then()
             .statusCode(200)
@@ -272,10 +281,12 @@ class GoodControllerIT : BaseIntegrationTest() {
         given()
             .contentType(ContentType.JSON)
             .body(
-                listOf(
-                    ReserveGoodRequest("P123ZA", BigDecimal.valueOf(5)),
-                    ReserveGoodRequest("TEST1", BigDecimal.valueOf(6)),
-                    ReserveGoodRequest("TEST2", BigDecimal.valueOf(7))
+                ReserveGoodsRequest(
+                    listOf(
+                        ReserveGood("P123ZA", BigDecimal.valueOf(5)),
+                        ReserveGood("TEST1", BigDecimal.valueOf(6)),
+                        ReserveGood("TEST2", BigDecimal.valueOf(7))
+                    )
                 )
             )
             .post("/goods/reserve")
@@ -299,10 +310,12 @@ class GoodControllerIT : BaseIntegrationTest() {
         given()
             .contentType(ContentType.JSON)
             .body(
-                listOf(
-                    ReserveGoodRequest("P123ZA", BigDecimal.valueOf(5)),
-                    ReserveGoodRequest("TEST1", BigDecimal.valueOf(11)),
-                    ReserveGoodRequest("TEST2", BigDecimal.valueOf(7))
+                ReserveGoodsRequest(
+                    listOf(
+                        ReserveGood("P123ZA", BigDecimal.valueOf(5)),
+                        ReserveGood("TEST1", BigDecimal.valueOf(11)),
+                        ReserveGood("TEST2", BigDecimal.valueOf(7))
+                    )
                 )
             )
             .post("/goods/reserve")
@@ -324,7 +337,13 @@ class GoodControllerIT : BaseIntegrationTest() {
         )
     }
 
-    private fun insertGoodWithStock(name: String, description: String, price: Number, externalId: String, stock: BigDecimal) {
+    private fun insertGoodWithStock(
+        name: String,
+        description: String,
+        price: Number,
+        externalId: String,
+        stock: BigDecimal
+    ) {
         jdbcTemplate.update(
             "INSERT INTO good (name, description, price, external_id, stock) VALUES (?, ?, ?, ?, ?)",
             name, description, price, externalId, stock
